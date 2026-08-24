@@ -15,7 +15,27 @@ if [ -z "$DATABASE_URL" ]; then
     echo '[entrypoint]   DATABASE_URL = ${{Postgres.DATABASE_URL}}'
     echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
 else
-    echo "[entrypoint] DATABASE_URL is set."
+    # Print target with credentials masked - spots bad/unresolved values instantly
+    DB_TARGET=$(printf '%s' "$DATABASE_URL" | sed -E 's#^[a-zA-Z][a-zA-Z0-9+.]*://[^@/]*@#***:***@#')
+    echo "[entrypoint] DATABASE_URL -> $DB_TARGET"
+    python3 - <<'PYEOF'
+import os
+import socket
+from urllib.parse import urlparse
+
+url = os.environ.get("DATABASE_URL", "").replace("postgresql+asyncpg://", "postgresql://", 1)
+parsed = urlparse(url)
+host, port = parsed.hostname, parsed.port or 5432
+if not host:
+    print("[entrypoint] TCP check SKIPPED: could not parse a host from DATABASE_URL")
+else:
+    try:
+        with socket.create_connection((host, port), timeout=5):
+            pass
+        print(f"[entrypoint] TCP check OK: {host}:{port} is reachable")
+    except OSError as exc:
+        print(f"[entrypoint] TCP check FAILED: {host}:{port} -> {exc!r}")
+PYEOF
 fi
 
 # --- JWT_SECRET ---
