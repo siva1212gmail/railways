@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Environments - NEVER commit real secrets
+.env
+
+# Local scratch databases (migrations are always verified against real DBs)
+*.db
+
+# Test / tooling caches
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS noise
+.DS_Store
+Thumbs.db
